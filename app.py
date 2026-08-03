@@ -1,31 +1,16 @@
 import streamlit as st
-from streamlit_webrtc import webrtc_streamer, VideoProcessorBase
-import av
+import cv2
 import numpy as np
 
-st.title("🔴 Live Red Camera")
+img = st.camera_input("Take a photo")
 
-class RedFilter(VideoProcessorBase):
-    def recv(self, frame):
-        img = frame.to_ndarray(format="bgr24")
+if img:
+    bytes_data = img.getvalue()
+    arr = np.frombuffer(bytes_data, np.uint8)
+    frame = cv2.imdecode(arr, cv2.IMREAD_COLOR)
 
-        # Keep only the red channel
-        img[:, :, 0] = 0   # Blue
-        img[:, :, 1] = 0   # Green
+    # Red filter
+    frame[:, :, 0] = 0  # Blue
+    frame[:, :, 1] = 0  # Green
 
-        return av.VideoFrame.from_ndarray(img, format="bgr24")
-
-webrtc_streamer(
-    key="red-camera",
-    video_processor_factory=RedFilter,
-    media_stream_constraints={
-        "video": True,
-        "audio": False,
-    },
-    rtc_configuration={
-        "iceServers": [
-            {"urls": ["stun:stun.l.google.com:19302"]}
-        ]
-    },
-    async_processing=True,
-)
+    st.image(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
